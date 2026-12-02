@@ -1,0 +1,14 @@
+# 推送到 GitLab 后自动构建，镜像在：registry.gitlab.com/<你的用户>/<项目>:latest
+# 项目需设为 Public（或在 Settings > General > Visibility 里把 Container Registry 设为 Everyone），DCDeploy 才能免密拉取
+build:
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - |
+      cat > /kaniko/.docker/config.json <<JSON
+      {"auths":{"$CI_REGISTRY":{"username":"$CI_REGISTRY_USER","password":"$CI_REGISTRY_PASSWORD"}}}
+      JSON
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --build-arg TARGETARCH=amd64
+      --destination "$CI_REGISTRY_IMAGE:latest" --destination "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
